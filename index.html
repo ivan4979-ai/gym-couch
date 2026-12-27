@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1f3c">
+
+<title>Ivan Gym Coach — Plavi UI + Jefit CSV</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #071326;
+    --bg-grad: radial-gradient(circle at top right, #12356b 0%, #071326 55%);
+    --card: #0d1f3c;
+    --card-2: #132b52;
+    --text: #eef6ff;
+    --muted: #93b4dc;
+    --accent: #2563eb;
+    --accent-bright: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --border: #1e3f73;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    padding: 18px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+    background: rgba(13, 31, 60, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  h1 { margin: 0; font-size: 1.4rem; color: #fff; }
+  .sub { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+  .profile-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+  .profile-box input {
+    width: 66px; background: var(--bg); color: #fff; border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 6px; text-align: center;
+  }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .kpi .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 1.35rem; font-weight: 700; color: var(--accent-bright); margin-top: 4px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 9px 15px; border-radius: 10px; cursor: pointer; font-weight: 600;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), #0284c7);
+    border-color: var(--accent-bright); color: #fff;
+  }
+  .toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center;
+    background: rgba(13, 31, 60, 0.72); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px;
+  }
+  button.btn {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+  }
+  button.btn:hover { border-color: var(--accent-bright); }
+  .timer-box {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px;
+  }
+  .timer-val { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ok); }
+  .focus-banner {
+    background: rgba(37, 99, 235, 0.16); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.92rem;
+  }
+  .ex-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px; margin-bottom: 12px;
+  }
+  .ex-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .ex-title { font-weight: 700; font-size: 1.03rem; color: #fff; }
+  .meta { font-size: 0.8rem; color: var(--muted); }
+  .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 8px; }
+  .set-row {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .set-row.done-row { border-color: rgba(34, 197, 94, 0.72); }
+  .set-row input {
+    width: 60px; background: var(--bg); color: #fff; border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 5px; text-align: center; font-size: 0.84rem;
+  }
+  .set-row input.rir-in { width: 42px; }
+  .lbl { font-size: 0.75rem; color: var(--muted); }
+  .role-txt { font-size: 0.7rem; color: var(--accent-bright); font-weight: 600; margin-right: auto; }
+  .check-btn {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--muted); font-size: 0.85rem; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; flex: 0 0 auto;
+  }
+  .check-btn:hover { border-color: var(--ok); color: #fff; }
+  .check-btn.done {
+    background: var(--ok); border-color: var(--ok); color: #052e16; font-weight: 700;
+  }
+  .hist-line {
+    margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(147, 180, 220, 0.25);
+    font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .hist-chip {
+    background: rgba(7, 19, 38, 0.65); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px;
+  }
+  .hist-chip.warn {
+    border-color: rgba(245, 158, 11, 0.6); color: #fde68a; background: rgba(245, 158, 11, 0.14);
+  }
+  .charts-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 14px; margin-top: 18px;
+  }
+  .chart-card, .panel-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+  }
+  .panel-card { margin-top: 14px; }
+  .chart-card h3, .panel-card h3 { margin: 0 0 10px 0; font-size: 1rem; color: var(--accent-bright); }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: var(--card-2);
+    border: 1px solid var(--ok); color: #dcfce7; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.85rem; display: none; z-index: 99;
+  }
+
+  .cardio-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px; margin-top: 14px;
+  }
+  .cardio-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px;
+  }
+  .cardio-field {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+  }
+  .cardio-field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  .cardio-field input, .cardio-field select {
+    width: 100%; background: var(--bg); color: #fff; border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 7px; font-size: 0.85rem;
+  }
+
+
+  #pinOverlay {
+    position: fixed; inset: 0; background: #071326;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px;
+  }
+  #pinBox {
+    background: #0d1f3c; border: 1px solid #1e3f73; border-radius: 16px;
+    padding: 24px 22px; width: 100%; max-width: 320px; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  #pinBox h2 { margin: 0 0 8px 0; font-size: 1.2rem; color: #38bdf8; }
+  #pinBox p { margin: 0 0 14px 0; font-size: 0.85rem; color: #93b4dc; }
+  #pinInput {
+    width: 100%; background: #071326; color: #fff; border: 1px solid #1e3f73;
+    border-radius: 10px; padding: 10px; font-size: 1.2rem; text-align: center;
+    letter-spacing: 0.3em; margin-bottom: 12px;
+  }
+  #pinErr { color: #f59e0b; font-size: 0.8rem; min-height: 18px; margin-bottom: 8px; }
+
+
+  .ex-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mini-icon-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 2px 6px; font-size: 0.78rem; cursor: pointer;
+    line-height: 1.2; transition: border-color 0.15s, color 0.15s;
+  }
+  .mini-icon-btn:hover { border-color: var(--accent-bright); color: #fff; }
+  .mini-icon-btn.has-note { border-color: var(--accent-bright); color: var(--accent-bright); }
+  .pr-badge {
+    background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fde68a;
+    border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; font-weight: 700;
+  }
+  .hist-chip.win {
+    border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; background: rgba(34, 197, 94, 0.12);
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 10, 22, 0.78);
+    display: none; align-items: center; justify-content: center;
+    z-index: 9500; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; width: 100%; max-width: 400px; color: var(--text);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+  }
+  .modal-box h3 { margin: 0 0 10px 0; font-size: 1.05rem; color: var(--accent-bright); }
+  .modal-box p { margin: 0 0 10px 0; font-size: 0.85rem; color: var(--muted); }
+  .modal-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .modal-opt {
+    background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 10px 12px; text-align: left; cursor: pointer; font-size: 0.88rem;
+  }
+  .modal-opt:hover { border-color: var(--accent-bright); }
+  .modal-opt small { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+  .modal-textarea {
+    width: 100%; min-height: 90px; background: var(--bg); color: #fff;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-family: inherit; font-size: 0.88rem; margin-bottom: 12px; resize: vertical;
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .bw-list { max-height: 150px; overflow-y: auto; margin: 10px 0; font-size: 0.82rem; }
+  .bw-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; border-bottom: 1px dashed rgba(147,180,220,0.2);
+  }
+
+
+  .ss-badge {
+    background: rgba(56, 189, 248, 0.18); border: 1px solid var(--accent-bright); color: var(--accent-bright);
+    border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; font-weight: 700;
+  }
+  .ex-card.superset-linked {
+    border-left: 3px solid var(--accent-bright);
+  }
+  .deload-alert {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a; font-size: 0.85rem;
+  }
+
+</style>
+
+<script>
+window.addEventListener('error', function(e) {
+  var el = document.getElementById('content');
+  if (el && !el.innerHTML.trim()) {
+    el.innerHTML = '<div class="ex-card"><strong>Greška u skripti:</strong> ' + (e.message || 'nepoznato') + '</div>';
+  }
+});
+</script>
+
+</head>
+<body>
+<div id="pinOverlay">
+  <div id="pinBox">
+    <h2>Ivan Gym Coach</h2>
+    <p>Unesi PIN za pristup</p>
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="10" placeholder="••••" onkeydown="if(event.key==='Enter')checkPin()">
+    <div id="pinErr"></div>
+    <button type="button" class="btn" style="width:100%; padding:10px; font-weight:600; background:#2563eb; border-color:#38bdf8; color:#fff;" onclick="checkPin()">Otključaj</button>
+  </div>
+</div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ivan Gym Coach — Plavi UI &amp; Jefit CSV</h1>
+      <div class="sub">Top Set + Back-Off (potisci) • 8–12 (izolacije) • RIR korekcija za idući ciklus • Auto-tajmer</div>
+    </div>
+    <div class="profile-box">
+      <span>Visina (cm): <input type="number" id="inHeight" value="183" onchange="saveProfile()"></span>
+      <span>BW (kg): <input type="number" step="0.1" id="inWeight" value="92.6" onchange="saveProfile()"> <button type="button" class="mini-icon-btn" title="Praćenje težine (BW)" onclick="openBwModal()">📈</button></span>
+      <button class="btn" onclick="applyRirProgression()">Izračunaj idući ciklus (RIR)</button>
+      <button class="btn" onclick="resetToJefit()">CSV plan</button>
+      <button class="btn" onclick="exportJSON()">JSON</button>
+      <button class="btn" onclick="document.getElementById('importJsonInput').click()">Uvezi JSON</button>
+      <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none" onchange="importJSONFile(event)">
+      <button class="btn" onclick="exportCSV()">CSV</button>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="toolbar">
+    <button class="btn" onclick="saveWorkoutToLogs()">Spremi trening u Logs</button>
+    <button class="btn" onclick="resetDayChecks()">Reset kvačica</button>
+    <button class="btn" onclick="startTimer(60)">60s</button>
+    <button class="btn" onclick="startTimer(90)">90s</button>
+    <button class="btn" onclick="startTimer(120)">120s</button>
+    <button class="btn" onclick="startTimer(180)">180s</button>
+    <div class="timer-box">
+      <span id="timerLabel">Tajmer:</span>
+      <span class="timer-val" id="timerVal">00:00</span>
+      <button class="btn" onclick="stopTimer()">Stop</button>
+    </div>
+  </div>
+
+  <div class="focus-banner" id="focusBanner"></div>
+  <div id="content"></div>
+  <div class="cardio-box" id="cardioSection"></div>
+
+  <div class="charts-grid" id="chartsSection">
+    <div class="chart-card">
+      <h3>Maksimalna kilaža po datumu (CSV povijest)</h3>
+      <canvas id="weightChart" height="210"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Ukupni volumen dana (kg × pon)</h3>
+      <canvas id="volumeChart" height="210"></canvas>
+    </div>
+  </div>
+
+  <div class="panel-card" id="weeklyReport"></div>
+</div>
+
+<div class="modal-backdrop" id="swapModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <h3>Zamijeni vježbu</h3>
+    <p id="swapModalSub"></p>
+    <div class="modal-list" id="swapModalList"></div>
+    <div class="modal-actions"><button type="button" class="btn" onclick="closeModals()">Zatvori</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="noteModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <h3>Bilješka uz vježbu</h3>
+    <p id="noteModalSub"></p>
+    <textarea class="modal-textarea" id="noteModalInput" placeholder="npr. stolica na 4, lijevo rame malo zateže, remenice..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModals()">Odustani</button>
+      <button type="button" class="btn" style="background:var(--accent); border-color:var(--accent-bright); color:#fff;" onclick="saveNoteModal()">Spremi</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="warmupModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <h3>Zagrijavanje (3 serije)</h3>
+    <p id="warmupModalSub"></p>
+    <div class="modal-list" id="warmupModalList"></div>
+    <div class="modal-actions"><button type="button" class="btn" onclick="closeModals()">Zatvori</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bwModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <h3>Praćenje tjelesne težine (BW)</h3>
+    <p id="bwAvgText"></p>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="number" step="0.1" id="bwNewVal" placeholder="kg" style="flex:1; background:var(--bg); color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
+      <button type="button" class="btn" style="background:var(--accent); border-color:var(--accent-bright); color:#fff;" onclick="addBwEntry()">Spremi BW</button>
+    </div>
+    <canvas id="bwChart" height="140" style="width:100%; margin-bottom:8px;"></canvas>
+    <div class="bw-list" id="bwList"></div>
+    <div class="modal-actions"><button type="button" class="btn" onclick="closeModals()">Zatvori</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const JEFIT_DATA = [{"day": 1, "title": "Dan 1 — Gornji dio A", "focus": "Prsa (ravno + letenje), leđa (veslanje), bočno rame, triceps, biceps", "exercises": [{"name": "Barbell Bench Press", "matched": "Barbell Bench Press", "date": "2026-12-16", "isPlank": false, "sets": [{"weight": 100.0, "reps": 2, "rir": 1, "role": "Top set", "done": false}, {"weight": 95.0, "reps": 3, "rir": 1, "role": "Back-off (-5%)", "done": false}, {"weight": 90.0, "reps": 6, "rir": 2, "role": "Back-off (-10%)", "done": false}], "calcNote": "Top set + Back-off (-5% / -10%)", "history": [{"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Barbell Bench Press", "sets": [{"weight": 95.0, "reps": 4}, {"weight": 95.0, "reps": 3}], "maxWeight": 95.0, "volume": 665.0}, {"date": "2026-12-16", "ts": "2026-12-16 05:14:14", "matched": "Barbell Bench Press", "sets": [{"weight": 100.0, "reps": 2}, {"weight": 100.0, "reps": 2}, {"weight": 90.0, "reps": 5}], "maxWeight": 100.0, "volume": 850.0}], "restSec": 180, "category": "compound", "stagnated": false, "stagnationMsg": ""}, {"name": "Cable One-Arm Seated Row", "matched": "Cable One-Arm Seated Row", "date": "2026-12-16", "isPlank": false, "sets": [{"weight": 50.0, "reps": 8, "rir": 1, "role": "Top set", "done": false}, {"weight": 45.0, "reps": 9, "rir": 1, "role": "Back-off (-7.5%)", "done": false}, {"weight": 45.0, "reps": 10, "rir": 2, "role": "Back-off (-7.5%)", "done": false}], "calcNote": "Top set + Back-off (-7.5%)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Seated Row", "sets": [{"weight": 90.0, "reps": 8}, {"weight": 90.0, "reps": 8}], "maxWeight": 90.0, "volume": 1440.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Seated Row", "sets": [{"weight": 30.0, "reps": 8}, {"weight": 35.0, "reps": 8}, {"weight": 80.0, "reps": 7}], "maxWeight": 80.0, "volume": 1080.0}, {"date": "2026-08-28", "ts": "2026-08-28 04:42:09", "matched": "Cable Seated Row", "sets": [{"weight": 70.0, "reps": 7}, {"weight": 75.0, "reps": 7}], "maxWeight": 75.0, "volume": 1015.0}, {"date": "2026-12-16", "ts": "2026-12-16 05:14:14", "matched": "Cable One-Arm Seated Row", "sets": [{"weight": 50.0, "reps": 7}, {"weight": 45.0, "reps": 8}], "maxWeight": 50.0, "volume": 710.0}], "restSec": 120, "category": "compound", "stagnated": true, "stagnationMsg": "Stagnacija (2+ zapisa bez rasta): ostani 1 tjedan na istoj kilaži (RIR 1–2) ili -10% deload."}, {"name": "Cable Fly / Dumbbell Fly", "matched": "Dumbbell Fly", "date": "2026-09-05", "isPlank": false, "sets": [{"weight": 21.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 21.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 21.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Dumbbell Fly", "sets": [{"weight": 22.5, "reps": 10}], "maxWeight": 22.5, "volume": 225.0}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "Dumbbell Fly", "sets": [{"weight": 20.0, "reps": 12}, {"weight": 20.0, "reps": 12}], "maxWeight": 20.0, "volume": 480.0}], "restSec": 90, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Dumbbell Lateral Raise", "matched": "Dumbbell Lateral Raise", "date": "2026-12-16", "isPlank": false, "sets": [{"weight": 17.5, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 17.5, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 15.0, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Dumbbell Lateral Raise", "sets": [{"weight": 15.0, "reps": 12}, {"weight": 15.0, "reps": 12}, {"weight": 15.0, "reps": 12}], "maxWeight": 15.0, "volume": 540.0}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "Cable Lateral Raise", "sets": [{"weight": 15.0, "reps": 10}, {"weight": 15.0, "reps": 10}], "maxWeight": 15.0, "volume": 300.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Dumbbell Lateral Raise", "sets": [{"weight": 17.5, "reps": 9}, {"weight": 17.5, "reps": 8}, {"weight": 17.5, "reps": 7}], "maxWeight": 17.5, "volume": 420.0}, {"date": "2026-09-15", "ts": "2026-09-15 05:12:40", "matched": "Dumbbell Seated Side Lateral Raise", "sets": [{"weight": 15.0, "reps": 12}, {"weight": 15.0, "reps": 10}], "maxWeight": 15.0, "volume": 330.0}, {"date": "2026-12-16", "ts": "2026-12-16 05:14:14", "matched": "Dumbbell Lateral Raise", "sets": [{"weight": 17.5, "reps": 8}, {"weight": 17.5, "reps": 8}, {"weight": 15.0, "reps": 10}], "maxWeight": 17.5, "volume": 430.0}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Cable Tricep Pushdown (V-Bar)", "matched": "Cable Tricep Pushdown (V-Bar)", "date": "2026-12-16", "isPlank": false, "sets": [{"weight": 67.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 70.0, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 67.5, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Tricep Pushdown (V-Bar)", "sets": [{"weight": 60.0, "reps": 18}, {"weight": 60.0, "reps": 17}, {"weight": 60.0, "reps": 15}], "maxWeight": 60.0, "volume": 3000.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Tricep Pushdown (Rope)", "sets": [{"weight": 60.0, "reps": 10}, {"weight": 60.0, "reps": 10}, {"weight": 60.0, "reps": 10}], "maxWeight": 60.0, "volume": 1800.0}, {"date": "2026-09-03", "ts": "2026-09-03 04:51:32", "matched": "Cable Tricep Pushdown (Rope)", "sets": [{"weight": 50.0, "reps": 12}, {"weight": 50.0, "reps": 11}, {"weight": 50.0, "reps": 12}], "maxWeight": 50.0, "volume": 1750.0}, {"date": "2026-09-15", "ts": "2026-09-15 05:12:40", "matched": "Cable Tricep Pushdown (Rope)", "sets": [{"weight": 50.0, "reps": 12}, {"weight": 50.0, "reps": 11}, {"weight": 50.0, "reps": 12}], "maxWeight": 50.0, "volume": 1750.0}, {"date": "2026-12-16", "ts": "2026-12-16 05:14:14", "matched": "Cable Tricep Pushdown (V-Bar)", "sets": [{"weight": 62.0, "reps": 14}, {"weight": 65.0, "reps": 13}, {"weight": 65.0, "reps": 10}], "maxWeight": 65.0, "volume": 2363.0}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Dumbbell Incline Curl", "matched": "Dumbbell Incline Curl", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 15.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 15.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 15.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Dumbbell Incline Curl", "sets": [{"weight": 12.5, "reps": 8}, {"weight": 12.5, "reps": 8}, {"weight": 12.5, "reps": 6}], "maxWeight": 12.5, "volume": 275.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:32:02", "matched": "Dumbbell Incline Curl", "sets": [{"weight": 15.0, "reps": 11}, {"weight": 15.0, "reps": 9}, {"weight": 15.0, "reps": 8}], "maxWeight": 15.0, "volume": 420.0}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}]}, {"day": 2, "title": "Dan 2 — Donji dio A", "focus": "Zadnja loža / gluteus, kvadricepsi (potisak + ekstenzija)", "exercises": [{"name": "Dumbbell Romanian Deadlift", "matched": "Dumbbell Romanian Deadlift", "date": "2026-12-18", "isPlank": false, "sets": [{"weight": 40.0, "reps": 10, "rir": 1, "role": "Top set", "done": false}, {"weight": 37.5, "reps": 11, "rir": 1, "role": "Back-off (-7.5%)", "done": false}, {"weight": 37.5, "reps": 12, "rir": 2, "role": "Back-off (-7.5%)", "done": false}], "calcNote": "Top set + Back-off (-7.5%)", "history": [{"date": "2026-12-18", "ts": "2026-12-18 05:02:54", "matched": "Dumbbell Romanian Deadlift", "sets": [{"weight": 40.0, "reps": 9}, {"weight": 40.0, "reps": 8}], "maxWeight": 40.0, "volume": 680.0}], "restSec": 150, "category": "compound", "stagnated": false, "stagnationMsg": ""}, {"name": "Machine Leg Press", "matched": "Machine Leg Press", "date": "2026-12-18", "isPlank": false, "sets": [{"weight": 150.0, "reps": 11, "rir": 1, "role": "Top set", "done": false}, {"weight": 140.0, "reps": 12, "rir": 1, "role": "Back-off (-7.5%)", "done": false}, {"weight": 140.0, "reps": 12, "rir": 2, "role": "Back-off (-7.5%)", "done": false}], "calcNote": "Top set + Back-off (-7.5%)", "history": [{"date": "2026-09-01", "ts": "2026-09-01 06:48:36", "matched": "Machine Leg Press", "sets": [{"weight": 80.0, "reps": 10}, {"weight": 100.0, "reps": 8}], "maxWeight": 100.0, "volume": 1600.0}, {"date": "2026-12-18", "ts": "2026-12-18 05:02:54", "matched": "Machine Leg Press", "sets": [{"weight": 140.0, "reps": 10}, {"weight": 150.0, "reps": 10}], "maxWeight": 150.0, "volume": 2900.0}], "restSec": 150, "category": "compound", "stagnated": false, "stagnationMsg": ""}, {"name": "Machine Leg Extension", "matched": "Machine Leg Extension", "date": "2026-12-18", "isPlank": false, "sets": [{"weight": 62.5, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 62.5, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 60.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-09-01", "ts": "2026-09-01 06:48:36", "matched": "Machine Leg Extension", "sets": [{"weight": 60.0, "reps": 10}, {"weight": 65.0, "reps": 9}], "maxWeight": 65.0, "volume": 1185.0}, {"date": "2026-12-18", "ts": "2026-12-18 05:02:54", "matched": "Machine Leg Extension", "sets": [{"weight": 60.0, "reps": 10}, {"weight": 60.0, "reps": 10}, {"weight": 60.0, "reps": 9}], "maxWeight": 60.0, "volume": 1740.0}], "restSec": 90, "category": "isolation", "stagnated": false, "stagnationMsg": ""}]}, {"day": 3, "title": "Dan 3 — Gornji dio B", "focus": "Kosi potisak, lat povlačenje, stražnje rame, core (Plank)", "exercises": [{"name": "Machine Incline Chest Press", "matched": "Machine Incline Chest Press", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 110.0, "reps": 6, "rir": 1, "role": "Top set", "done": false}, {"weight": 102.5, "reps": 7, "rir": 1, "role": "Back-off (-7.5%)", "done": false}, {"weight": 102.5, "reps": 8, "rir": 2, "role": "Back-off (-7.5%)", "done": false}], "calcNote": "Top set + Back-off (-7.5%)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Machine Incline Chest Press", "sets": [{"weight": 80.0, "reps": 12}, {"weight": 90.0, "reps": 8}], "maxWeight": 90.0, "volume": 1680.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Machine Incline Chest Press", "sets": [{"weight": 90.0, "reps": 10}, {"weight": 90.0, "reps": 8}], "maxWeight": 90.0, "volume": 1620.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:12:50", "matched": "Machine Incline Chest Press", "sets": [{"weight": 105.0, "reps": 8}, {"weight": 110.0, "reps": 5}, {"weight": 100.0, "reps": 6}], "maxWeight": 110.0, "volume": 1990.0}], "restSec": 150, "category": "compound", "stagnated": false, "stagnationMsg": ""}, {"name": "Cable Lat Pulldown (Wide Grip)", "matched": "Cable Lat Pulldown (Wide Grip)", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 90.0, "reps": 9, "rir": 1, "role": "Top set", "done": false}, {"weight": 82.5, "reps": 10, "rir": 1, "role": "Back-off (-7.5%)", "done": false}, {"weight": 82.5, "reps": 11, "rir": 2, "role": "Back-off (-7.5%)", "done": false}], "calcNote": "Top set + Back-off (-7.5%)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Lat Pulldown (Wide Grip)", "sets": [{"weight": 90.0, "reps": 8}, {"weight": 90.0, "reps": 7}], "maxWeight": 90.0, "volume": 1350.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Lat Pulldown (Wide Grip)", "sets": [{"weight": 75.0, "reps": 10}, {"weight": 80.0, "reps": 7}, {"weight": 80.0, "reps": 7}], "maxWeight": 80.0, "volume": 1870.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Cable Lat Pulldown (Wide Grip)", "sets": [{"weight": 90.0, "reps": 8}, {"weight": 95.0, "reps": 5}], "maxWeight": 95.0, "volume": 1195.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:12:50", "matched": "Cable Lat Pulldown (Wide Grip)", "sets": [{"weight": 90.0, "reps": 8}, {"weight": 90.0, "reps": 8}], "maxWeight": 90.0, "volume": 1440.0}], "restSec": 120, "category": "compound", "stagnated": false, "stagnationMsg": ""}, {"name": "Machine Reverse Fly", "matched": "Machine Reverse Fly", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 45.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 45.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 45.0, "reps": 10, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Machine Reverse Fly", "sets": [{"weight": 35.0, "reps": 15}, {"weight": 40.0, "reps": 14}], "maxWeight": 40.0, "volume": 1085.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Machine Reverse Fly", "sets": [{"weight": 40.0, "reps": 10}, {"weight": 45.0, "reps": 10}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 1210.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Machine Reverse Fly", "sets": [{"weight": 40.0, "reps": 10}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 760.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:12:50", "matched": "Machine Reverse Fly", "sets": [{"weight": 45.0, "reps": 9}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 765.0}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Plank", "matched": "Plank", "date": "2026-12-19", "isPlank": true, "sets": [{"weight": 0.0, "reps": 16, "rir": 1, "role": "Izdržaj", "done": false}, {"weight": 0.0, "reps": 45, "rir": 1, "role": "Izdržaj", "done": false}], "calcNote": "Plank +2–3s", "history": [{"date": "2026-09-01", "ts": "2026-09-01 06:48:36", "matched": "Plank", "sets": [{"weight": 0.0, "reps": 10}, {"weight": 0.0, "reps": 48}, {"weight": 0.0, "reps": 10}, {"weight": 0.0, "reps": 43}], "maxWeight": 0.0, "volume": 0.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:12:50", "matched": "Plank", "sets": [{"weight": 0.0, "reps": 10}, {"weight": 0.0, "reps": 36}, {"weight": 0.0, "reps": 10}, {"weight": 0.0, "reps": 36}], "maxWeight": 0.0, "volume": 0.0}], "restSec": 60, "category": "hold", "stagnated": false, "stagnationMsg": ""}]}, {"day": 4, "title": "Dan 4 — Ruke / Ramena / Podlaktice", "focus": "Triceps (overhead), biceps (sjedeći + hammer), stražnje rame, podlaktice", "exercises": [{"name": "Cable Rope Overhead Tricep Extension", "matched": "Cable Rope Overhead Tricep Extension", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 107.5, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 107.5, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 107.5, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Cable Rope Overhead Tricep Extension", "sets": [{"weight": 90.0, "reps": 10}, {"weight": 90.0, "reps": 10}], "maxWeight": 90.0, "volume": 1800.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Cable Rope Overhead Tricep Extension", "sets": [{"weight": 100.0, "reps": 10}, {"weight": 100.0, "reps": 10}], "maxWeight": 100.0, "volume": 2000.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:32:02", "matched": "Cable Rope Overhead Tricep Extension", "sets": [{"weight": 105.0, "reps": 10}, {"weight": 105.0, "reps": 11}, {"weight": 105.0, "reps": 12}], "maxWeight": 105.0, "volume": 3465.0}], "restSec": 90, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Seated Dumbbell Curl", "matched": "Cable Bicep Curl", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 40.0, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 40.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 40.0, "reps": 10, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Dumbbell Alternating Bicep Curl", "sets": [{"weight": 20.0, "reps": 7}, {"weight": 20.0, "reps": 6}], "maxWeight": 20.0, "volume": 260.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "EZ Bar Curl", "sets": [{"weight": 30.0, "reps": 10}, {"weight": 30.0, "reps": 10}, {"weight": 30.0, "reps": 10}], "maxWeight": 30.0, "volume": 900.0}, {"date": "2026-09-01", "ts": "2026-09-01 06:48:36", "matched": "Cable Bicep Curl", "sets": [{"weight": 28.5, "reps": 10}, {"weight": 28.5, "reps": 10}, {"weight": 28.75, "reps": 10}], "maxWeight": 28.75, "volume": 857.5}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "Dumbbell Alternating Bicep Curl", "sets": [{"weight": 17.5, "reps": 10}, {"weight": 17.5, "reps": 9}, {"weight": 17.5, "reps": 8}], "maxWeight": 17.5, "volume": 472.5}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "EZ Bar Curl", "sets": [{"weight": 40.0, "reps": 6}, {"weight": 35.0, "reps": 8}], "maxWeight": 40.0, "volume": 520.0}, {"date": "2026-09-15", "ts": "2026-09-15 05:12:40", "matched": "Cable Bicep Curl", "sets": [{"weight": 28.5, "reps": 10}, {"weight": 28.5, "reps": 10}], "maxWeight": 28.5, "volume": 570.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:43:44", "matched": "Cable Bicep Curl", "sets": [{"weight": 55.0, "reps": 10}, {"weight": 55.0, "reps": 9}, {"weight": 55.0, "reps": 7}], "maxWeight": 55.0, "volume": 1430.0}], "restSec": 90, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Dumbbell Alternating Bicep Curl / Hammer Curl", "matched": "Dumbbell Alternating Bicep Curl", "date": "2026-09-05", "isPlank": false, "sets": [{"weight": 17.5, "reps": 10, "rir": 1, "role": "Izolacija (+kg)", "done": false}, {"weight": 17.5, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 17.5, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Dumbbell Alternating Bicep Curl", "sets": [{"weight": 20.0, "reps": 7}, {"weight": 20.0, "reps": 6}], "maxWeight": 20.0, "volume": 260.0}, {"date": "2026-08-28", "ts": "2026-08-28 04:42:09", "matched": "Dumbbell Alternating Hammer Curl", "sets": [{"weight": 22.5, "reps": 7}, {"weight": 22.5, "reps": 7}, {"weight": 22.5, "reps": 6}], "maxWeight": 22.5, "volume": 450.0}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "Dumbbell Alternating Hammer Curl", "sets": [{"weight": 22.5, "reps": 8}, {"weight": 25.0, "reps": 8}], "maxWeight": 25.0, "volume": 380.0}, {"date": "2026-09-05", "ts": "2026-09-05 06:22:45", "matched": "Dumbbell Alternating Bicep Curl", "sets": [{"weight": 17.5, "reps": 10}, {"weight": 17.5, "reps": 9}, {"weight": 17.5, "reps": 8}], "maxWeight": 17.5, "volume": 472.5}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Machine Reverse Fly / Face Pull", "matched": "Machine Reverse Fly", "date": "2026-12-19", "isPlank": false, "sets": [{"weight": 45.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 45.0, "reps": 11, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 45.0, "reps": 10, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [{"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Machine Reverse Fly", "sets": [{"weight": 35.0, "reps": 15}, {"weight": 40.0, "reps": 14}], "maxWeight": 40.0, "volume": 1085.0}, {"date": "2026-07-23", "ts": "2026-07-23 04:26:58", "matched": "Machine Reverse Fly", "sets": [{"weight": 40.0, "reps": 10}, {"weight": 45.0, "reps": 10}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 1210.0}, {"date": "2026-09-12", "ts": "2026-09-12 04:29:56", "matched": "Machine Reverse Fly", "sets": [{"weight": 40.0, "reps": 10}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 760.0}, {"date": "2026-12-19", "ts": "2026-12-19 05:12:50", "matched": "Machine Reverse Fly", "sets": [{"weight": 45.0, "reps": 9}, {"weight": 45.0, "reps": 8}], "maxWeight": 45.0, "volume": 765.0}], "restSec": 75, "category": "isolation", "stagnated": false, "stagnationMsg": ""}, {"name": "Wrist Curl / Reverse Wrist Curl", "matched": null, "date": null, "isPlank": false, "sets": [{"weight": 0.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 0.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}, {"weight": 0.0, "reps": 12, "rir": 1, "role": "Izolacija (8–12)", "done": false}], "calcNote": "Izolacija: dvostruko napredovanje (8–12)", "history": [], "restSec": 60, "category": "isolation", "stagnated": false, "stagnationMsg": ""}]}];
+
+const ALLOWED_DB = [7.5, 9, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40];
+function snapDB(w) {
+  if (!w || w <= 0) return 0;
+  let best = ALLOWED_DB[0], diff = Math.abs(w - best);
+  for (const x of ALLOWED_DB) {
+    const df = Math.abs(w - x);
+    if (df < diff) { diff = df; best = x; }
+  }
+  return best;
+}
+function nextDB(w, dir = 1) {
+  const cur = snapDB(w);
+  const idx = ALLOWED_DB.indexOf(cur);
+  if (idx === -1) return cur;
+  return ALLOWED_DB[Math.max(0, Math.min(ALLOWED_DB.length - 1, idx + dir))];
+}
+function isDumbbellExercise(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('cable') || n.includes('machine')) return false;
+  return n.includes('dumbbell') || n.includes('lateral raise') || n.includes('curl') || n.includes('romanian deadlift');
+}
+
+function isCableOrMachine(name) {
+  const n = (name || '').toLowerCase();
+  return n.includes('cable') || n.includes('machine');
+}
+function nextCable(w, dir = 1) {
+  if (!w || w <= 0) return 0;
+  return Math.max(5, Math.round((w + dir * 5) / 5) * 5);
+}
+
+function snapEquipmentWeight(ex, w) {
+  if (ex.isPlank || !w || w <= 0) return 0;
+  if (isDumbbellExercise(ex.name)) return snapDB(w);
+  if ((ex.name || '').toLowerCase().includes('barbell')) return Math.round(w / 2.5) * 2.5;
+  return Math.round(w * 2) / 2;
+}
+
+const STORAGE_KEY = 'ivan_gym_coach_blue_jefit_v12';
+const LOGS_KEY = 'ivan_gym_coach_logs_v1';
+const PROFILE_KEY = 'ivan_gym_coach_profile_v1';
+
+let savedState = loadJSON(STORAGE_KEY, null);
+let state = (Array.isArray(savedState) && savedState.length > 0) ? savedState : JSON.parse(JSON.stringify(JEFIT_DATA));
+let logs = loadJSON(LOGS_KEY, []);
+let profile = loadJSON(PROFILE_KEY, { height: 183, weight: 92.6 });
+let activeDay = 0;
+let timerInterval = null;
+let remaining = 0;
+let lastRestUsed = 0;
+let weightChart = null;
+let volumeChart = null;
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return fallback;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._hid);
+  t._hid = setTimeout(() => { t.style.display = 'none'; }, 2400);
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function saveProfile() {
+  profile.height = Number(document.getElementById('inHeight').value) || 183;
+  profile.weight = Number(document.getElementById('inWeight').value) || 92.6;
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  const today = new Date().toISOString().slice(0, 10);
+  const exBw = bwLog.find(x => x.date === today);
+  if (exBw) exBw.weight = profile.weight;
+  else bwLog.push({ date: today, weight: profile.weight });
+  localStorage.setItem(BW_LOG_KEY, JSON.stringify(bwLog));
+  render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+}
+
+function resetToJefit() {
+  if (!confirm('Vratiti plan na početne vrijednosti iz Jefit CSV-a?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = JSON.parse(JSON.stringify(JEFIT_DATA));
+  activeDay = 0;
+  saveState();
+  showToast('Učitan puni CSV plan (4 dana)');
+  render();
+}
+
+function round25(x) { return Math.round(x / 2.5) * 2.5; }
+function roundHalf(x) { return Math.round(x * 2) / 2; }
+function epley(w, r) { return w * (1 + (Number(r) || 0) / 30); }
+
+function applyRirProgression() {
+  state.forEach(d => {
+    d.exercises.forEach(ex => {
+      if (ex.isPlank) {
+        ex.sets.forEach(s => { s.reps = Math.min(60, (Number(s.reps) || 30) + 2); s.done = false; });
+        ex.calcNote = 'RIR ciklus: Plank +2s';
+        return;
+      }
+      const avgRir = ex.sets.reduce((a, s) => a + (Number(s.rir) || 1), 0) / Math.max(1, ex.sets.length);
+      if (ex.category === 'compound') {
+        ex.sets.forEach((s, idx) => {
+          const rir = Number(s.rir) ?? 1;
+          if (idx === 0) {
+            if (rir >= 3 && (Number(s.reps) || 0) >= 3) {
+              s.weight = round25((Number(s.weight) || 0) + 2.5);
+              s.reps = Math.max(2, (Number(s.reps) || 2) - 1);
+            } else if (rir >= 2) {
+              s.reps = (Number(s.reps) || 2) + 1;
+            }
+          } else {
+            if (rir === 0) s.reps = Math.max(2, (Number(s.reps) || 3) - 1);
+            else s.reps = (Number(s.reps) || 3) + 1;
+          }
+          s.done = false;
+        });
+        ex.calcNote = `RIR ciklus (avg ${avgRir.toFixed(1)}) • Top+Back-off`;
+      } else {
+        ex.sets.forEach(s => {
+          const rir = Number(s.rir) ?? 1;
+          const w = Number(s.weight) || 0;
+          const r = Number(s.reps) || 10;
+          if (w > 0 && r >= 12 && rir >= 1) {
+            s.weight = isDumbbellExercise(ex.name) ? nextDB(w, 1) : (isCableOrMachine(ex.name) ? nextCable(w, 1) : roundHalf(w + 2.5));
+            s.reps = 9;
+          } else if (rir >= 1) {
+            s.reps = r + 1;
+          } else {
+            s.reps = Math.max(8, r - 1);
+          }
+          s.done = false;
+        });
+        ex.calcNote = `RIR ciklus (avg ${avgRir.toFixed(1)}) • 8–12`;
+      }
+    });
+  });
+  saveState();
+  showToast('Izračunat idući ciklus prema RIR-u');
+  render();
+}
+
+function saveWorkoutToLogs() {
+  if (activeDay >= state.length) return;
+  const d = state[activeDay];
+  const entry = {
+    date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    dayTitle: d.title,
+    restUsedSec: lastRestUsed || 0,
+    exercises: d.exercises.map(ex => ({
+      name: ex.name,
+      isPlank: !!ex.isPlank,
+      restSec: ex.restSec || 90,
+      sets: ex.sets.map((s, i) => ({
+        set: i + 1,
+        role: s.role || 'Radna',
+        weight: ex.isPlank ? 0 : Number(s.weight) || 0,
+        reps: Number(s.reps) || 0,
+        rir: Number(s.rir) ?? 1,
+        done: !!s.done
+      }))
+    }))
+  };
+  logs.unshift(entry);
+  localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+  showToast(`Spremljeno u Logs: ${d.title}`);
+  render();
+}
+
+function toggleSetDone(eIdx, sIdx) {
+  const ex = state[activeDay].exercises[eIdx];
+  const s = ex.sets[sIdx];
+  s.done = !s.done;
+  saveState();
+  if (s.done) {
+    const rest = ex.restSec || (ex.isPlank ? 60 : 120);
+    lastRestUsed = rest;
+    startTimer(rest, `Pauza (${ex.name.split(' (')[0]}):`);
+  }
+  render();
+}
+
+
+const CARDIO_KEY = 'ivan_gym_coach_cardio_v1';
+let cardioState = loadJSON(CARDIO_KEY, {
+  type: 'Incline Treadmill / Walk',
+  minutes: 20,
+  speedKmh: 5.2,
+  inclinePct: 6,
+  rpe: 6,
+  done: false
+});
+
+function saveCardio() {
+  localStorage.setItem(CARDIO_KEY, JSON.stringify(cardioState));
+  renderKPIs();
+  renderWeeklyReport();
+}
+
+function estimateStrengthKcal(dayObj) {
+  if (!dayObj) return 0;
+  const bw = Number(profile.weight) || 92.6;
+  const totalSets = dayObj.exercises.reduce((a, ex) => a + ex.sets.length, 0);
+  const doneSets = dayObj.exercises.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+  const activeSets = doneSets > 0 ? doneSets : totalSets;
+  // ~4.5-6 kcal per working set adjusted lightly by BW (92.6 kg baseline)
+  const factor = Math.max(0.85, Math.min(1.25, bw / 90));
+  return Math.round(activeSets * 5.2 * factor);
+}
+
+function estimateCardioKcal() {
+  const mins = Math.max(0, Number(cardioState.minutes) || 0);
+  if (!mins) return 0;
+  const bw = Number(profile.weight) || 92.6;
+  // MET approximation for incline walk / cardio
+  const speedMs = ((Number(cardioState.speedKmh) || 5) * 1000) / 3600;
+  const grade = (Number(cardioState.inclinePct) || 0) / 100;
+  let met = 4.0;
+  if (cardioState.type === 'Incline Treadmill / Walk') {
+    const vo2 = speedMs * 6 + speedMs * grade * 108 + 3.5;
+    met = Math.max(2.5, Math.min(12, vo2 / 3.5));
+  } else if (cardioState.type === 'Bike / Erg') {
+    met = 6.5;
+  } else if (cardioState.type === 'Elliptical') {
+    met = 5.8;
+  } else {
+    met = 5.0;
+  }
+  return Math.round((met * 3.5 * bw / 200) * mins);
+}
+
+function renderCardioSection() {
+  const box = document.getElementById('cardioSection');
+  if (!box) return;
+  if (activeDay >= state.length) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const cKcal = estimateCardioKcal();
+  const sKcal = estimateStrengthKcal(state[activeDay]);
+  box.innerHTML = `
+    <div class="ex-head" style="margin-bottom:4px;">
+      <div class="ex-title">Kardio &amp; Procjena potrošnje (kcal)</div>
+      <div class="meta">Snaga ~${sKcal} kcal + Kardio ~${cKcal} kcal = <strong>~${sKcal + cKcal} kcal</strong></div>
+    </div>
+    <div class="cardio-grid">
+      <div class="cardio-field">
+        <label>Tip kardija</label>
+        <select onchange="cardioState.type=this.value; saveCardio(); renderCardioSection();">
+          <option ${cardioState.type==='Incline Treadmill / Walk'?'selected':''}>Incline Treadmill / Walk</option>
+          <option ${cardioState.type==='Bike / Erg'?'selected':''}>Bike / Erg</option>
+          <option ${cardioState.type==='Elliptical'?'selected':''}>Elliptical</option>
+          <option ${cardioState.type==='Brza šetnja / ostalo'?'selected':''}>Brza šetnja / ostalo</option>
+        </select>
+      </div>
+      <div class="cardio-field">
+        <label>Trajanje (min)</label>
+        <input type="number" min="0" max="180" value="${cardioState.minutes}" onchange="cardioState.minutes=Number(this.value)||0; saveCardio(); renderCardioSection();">
+      </div>
+      <div class="cardio-field">
+        <label>Brzina (km/h)</label>
+        <input type="number" step="0.2" min="0" max="25" value="${cardioState.speedKmh}" onchange="cardioState.speedKmh=Number(this.value)||0; saveCardio(); renderCardioSection();">
+      </div>
+      <div class="cardio-field">
+        <label>Nagib (%)</label>
+        <input type="number" step="0.5" min="0" max="25" value="${cardioState.inclinePct}" onchange="cardioState.inclinePct=Number(this.value)||0; saveCardio(); renderCardioSection();">
+      </div>
+      <div class="cardio-field">
+        <label>Status</label>
+        <button type="button" class="btn" style="width:100%;" onclick="cardioState.done=!cardioState.done; saveCardio(); renderCardioSection();">${cardioState.done ? '✓ Odrađeno' : 'Označi odrađeno'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderKPIs() {
+  if (activeDay === state.length) {
+    const cKcal = estimateCardioKcal();
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Kardio blok</div><div class="val">${cardioState.minutes} min</div></div>
+      <div class="kpi"><div class="lbl">Procjena kardio</div><div class="val">~${cKcal} kcal</div></div>
+      <div class="kpi"><div class="lbl">Nagib / Brzina</div><div class="val">${cardioState.inclinePct}% / ${cardioState.speedKmh} km/h</div></div>
+      <div class="kpi"><div class="lbl">BW</div><div class="val">${profile.weight} kg</div></div>
+    `;
+    return;
+  }
+  if (activeDay > state.length) {
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Spremljeni treninzi</div><div class="val">${logs.length}</div></div>
+      <div class="kpi"><div class="lbl">BW</div><div class="val">${profile.weight} kg</div></div>
+      <div class="kpi"><div class="lbl">Visina</div><div class="val">${profile.height} cm</div></div>
+      <div class="kpi"><div class="lbl">Zadnji odmor</div><div class="val">${lastRestUsed}s</div></div>
+    `;
+    return;
+  }
+  const d = state[activeDay];
+  const totalSets = d.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
+  const doneSets = d.exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.done).length, 0);
+  const dayVolume = d.exercises.reduce((acc, ex) => {
+    if (ex.isPlank) return acc;
+    return acc + ex.sets.reduce((sAcc, s) => sAcc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+  }, 0);
+  const maxLift = d.exercises.reduce((m, ex) => ex.isPlank ? m : Math.max(m, ...ex.sets.map(s => Number(s.weight) || 0)), 0);
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Potvrđeno serija</div><div class="val">${doneSets} / ${totalSets}</div></div>
+    <div class="kpi"><div class="lbl">Volumen dana</div><div class="val">${Math.round(dayVolume).toLocaleString('hr-HR')} kg</div></div>
+    <div class="kpi"><div class="lbl">Max kilaža</div><div class="val">${maxLift} kg</div></div>
+    <div class="kpi"><div class="lbl">BW / Visina</div><div class="val">${profile.weight} kg / ${profile.height} cm</div></div>
+    <div class="kpi"><div class="lbl">Procjena (snaga+kardio)</div><div class="val">~${estimateStrengthKcal(d) + estimateCardioKcal()} kcal</div></div>
+  `;
+}
+
+function renderTabs() {
+  const el = document.getElementById('tabs');
+  el.innerHTML = '';
+  state.forEach((d, idx) => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (idx === activeDay ? ' active' : '');
+    b.textContent = d.title;
+    b.onclick = () => { activeDay = idx; render(); };
+    el.appendChild(b);
+  });
+  const cardioTab = document.createElement('button');
+  cardioTab.className = 'tab' + (activeDay === state.length ? ' active' : '');
+  cardioTab.textContent = 'Kardio';
+  cardioTab.onclick = () => { activeDay = state.length; render(); };
+  el.appendChild(cardioTab);
+
+  const logTab = document.createElement('button');
+  logTab.className = 'tab' + (activeDay === state.length + 1 ? ' active' : '');
+  logTab.textContent = `Logs (${logs.length})`;
+  logTab.onclick = () => { activeDay = state.length + 1; render(); };
+  el.appendChild(logTab);
+}
+
+function renderLogsTab() {
+  const el = document.getElementById('content');
+  if (!logs.length) {
+    el.innerHTML = '<div class="ex-card">Još nema spremljenih treninga. Klikni <strong>Spremi trening u Logs</strong> nakon odrađenog dana.</div>';
+    return;
+  }
+  el.innerHTML = logs.map((entry, idx) => {
+    const exHtml = entry.exercises.map(ex => {
+      const sTxt = ex.sets.map(s => `${s.role}: ${ex.isPlank ? s.reps + 's' : s.weight + '×' + s.reps} (RIR ${s.rir})${s.done ? ' ✓' : ''}`).join(' | ');
+      return `<div style="margin:3px 0;"><strong>${ex.name}</strong> (pauza ${ex.restSec}s): ${sTxt}</div>`;
+    }).join('');
+    return `
+      <div class="ex-card">
+        <div class="ex-head">
+          <div class="ex-title">${entry.dayTitle} — ${entry.date}</div>
+          <div class="meta">Pauza tajmer: ${entry.restUsedSec || 0}s • <button class="btn" onclick="deleteLog(${idx})">Obriši</button></div>
+        </div>
+        ${exHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function deleteLog(idx) {
+  logs.splice(idx, 1);
+  localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+  render();
+}
+
+
+function renderCardioTab() {
+  const el = document.getElementById('content');
+  const cKcal = estimateCardioKcal();
+  const avgStrength = Math.round(state.reduce((a, d) => a + estimateStrengthKcal(d), 0) / Math.max(1, state.length));
+  const sessions = Array.isArray(cardioState.sessions) ? cardioState.sessions : [];
+  el.innerHTML = `
+    <div class="ex-card">
+      <div class="ex-head">
+        <div class="ex-title">Kardio (rekompozicija — Zona 2 / nagib + intervali)</div>
+        <div class="meta">Procjena: ~${cKcal} kcal (prosjek snage/dan ~${avgStrength} kcal)</div>
+      </div>
+      <div class="cardio-grid">
+        <div class="cardio-field">
+          <label>Tip protokola</label>
+          <select onchange="cardioState.type=this.value; saveCardio(); renderCardioTab();">
+            <option ${cardioState.type==='Incline Treadmill / Walk'?'selected':''}>Incline Treadmill / Walk</option>
+            <option ${cardioState.type==='Bike / Erg'?'selected':''}>Bike / Erg</option>
+            <option ${cardioState.type==='Elliptical'?'selected':''}>Elliptical</option>
+            <option ${cardioState.type==='Brza šetnja / ostalo'?'selected':''}>Brza šetnja / ostalo</option>
+          </select>
+        </div>
+        <div class="cardio-field">
+          <label>Trajanje (min)</label>
+          <input type="number" min="0" max="180" value="${cardioState.minutes}" onchange="cardioState.minutes=Number(this.value)||0; saveCardio(); renderCardioTab();">
+        </div>
+        <div class="cardio-field">
+          <label>Brzina (km/h)</label>
+          <input type="number" step="0.2" min="0" max="25" value="${cardioState.speedKmh}" onchange="cardioState.speedKmh=Number(this.value)||0; saveCardio(); renderCardioTab();">
+        </div>
+        <div class="cardio-field">
+          <label>Nagib (%)</label>
+          <input type="number" step="0.5" min="0" max="25" value="${cardioState.inclinePct}" onchange="cardioState.inclinePct=Number(this.value)||0; saveCardio(); renderCardioTab();">
+        </div>
+        <div class="cardio-field">
+          <label>Akcija</label>
+          <button type="button" class="btn" style="width:100%;" onclick="logCardioSession()">Spremi kardio sesiju</button>
+        </div>
+      </div>
+      <div class="hist-line">
+        <span class="hist-chip">Zona 2 (20–35 min, 2–4×/tjedno): čuva snagu i oporavak</span>
+        <span class="hist-chip">Spremi u Logs za tjedni pregled</span>
+      </div>
+    </div>
+    <div class="ex-card">
+      <div class="ex-head"><div class="ex-title">Zapisane kardio sesije (${sessions.length})</div></div>
+      ${sessions.length ? sessions.map((s, i) => `<div style="margin:4px 0;">${s.date} — ${s.type} • ${s.minutes} min • ${s.speedKmh} km/h @ ${s.inclinePct}% (~${s.kcal} kcal) <button class="btn" onclick="deleteCardioSession(${i})">Obriši</button></div>`).join('') : '<div class="meta">Još nema spremljenih kardio sesija.</div>'}
+    </div>
+  `;
+}
+function logCardioSession() {
+  if (!Array.isArray(cardioState.sessions)) cardioState.sessions = [];
+  cardioState.sessions.unshift({
+    date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    type: cardioState.type,
+    minutes: cardioState.minutes,
+    speedKmh: cardioState.speedKmh,
+    inclinePct: cardioState.inclinePct,
+    kcal: estimateCardioKcal()
+  });
+  saveCardio();
+  showToast('Spremljena kardio sesija');
+  renderCardioTab();
+}
+function deleteCardioSession(idx) {
+  cardioState.sessions.splice(idx, 1);
+  saveCardio();
+  renderCardioTab();
+}
+
+function render() {
+  document.getElementById('inHeight').value = profile.height;
+  document.getElementById('inWeight').value = profile.weight;
+  renderKPIs();
+  renderTabs();
+
+  const chartsSec = document.getElementById('chartsSection');
+  if (activeDay === state.length) {
+    document.getElementById('focusBanner').innerHTML = '<strong>Kardio tab:</strong> Zona 2 / nagib, procjena potrošnje i logiranje sesija.';
+    chartsSec.style.display = 'none';
+    document.getElementById('cardioSection').style.display = 'none';
+    renderCardioTab();
+    renderWeeklyReport();
+    return;
+  }
+  if (activeDay > state.length) {
+    document.getElementById('focusBanner').innerHTML = '<strong>Povijest treninga (Logs):</strong> Datumski zapisi odrađenih serija, RIR-a i pauza.';
+    chartsSec.style.display = 'none';
+    document.getElementById('cardioSection').style.display = 'none';
+    renderLogsTab();
+    renderWeeklyReport();
+    return;
+  }
+
+  chartsSec.style.display = 'grid';
+  const d = state[activeDay];
+  document.getElementById('focusBanner').innerHTML = `<strong>Fokus dana:</strong> ${d.focus}`;
+
+  const el = document.getElementById('content');
+  el.innerHTML = '';
+
+  d.exercises.forEach((ex, eIdx) => {
+    const card = document.createElement('div');
+    card.className = 'ex-card' + (ex.ssGroup ? ' superset-linked' : '');
+
+    const maxW = ex.isPlank ? 0 : Math.max(...ex.sets.map(s => Number(s.weight) || 0));
+    const maxR = ex.isPlank ? 0 : (ex.sets.find(s => Number(s.weight) === maxW)?.reps || 0);
+    const est1RM = (!ex.isPlank && maxW > 0) ? epley(maxW, maxR) : 0;
+    const bwInfo = (est1RM > 0 && profile.weight > 0) ? ` • e1RM ~${Math.round(est1RM)} kg (${(est1RM / profile.weight).toFixed(2)}× BW)` : '';
+    const eqTag = ex.isPlank ? 'BW' : (isDumbbellExercise(ex.name) ? 'Bučice (7.5–50 kg)' : ((ex.name||'').toLowerCase().includes('barbell') ? 'Šipka + ploče' : 'Sajla/Stroj (5 kg)'));
+    const metaText = `${eqTag} • Pauza: ${ex.restSec || 90}s${bwInfo}`;
+
+    const setsHtml = ex.sets.map((s, sIdx) => {
+      const unitLabel = ex.isPlank ? 's' : 'pon';
+      const doneCls = s.done ? 'done-row' : '';
+      const btnCls = s.done ? 'check-btn done' : 'check-btn';
+      return `
+        <div class="set-row ${doneCls}">
+          <span class="role-txt">S${sIdx + 1} ${s.role || ''}</span>
+          <button type="button" class="${btnCls}" title="Potvrdi seriju" onclick="toggleSetDone(${eIdx}, ${sIdx})">✓</button>
+          <div style="width:100%; display:flex; align-items:center; gap:5px; margin-top:2px;">
+            ${ex.isPlank ? '' : `<input type="number" step="0.5" value="${s.weight}" onchange="updateSet(${eIdx}, ${sIdx}, 'weight', this.value)"><span class="lbl">kg</span>`}
+            <input type="number" step="1" value="${s.reps}" onchange="updateSet(${eIdx}, ${sIdx}, 'reps', this.value)"><span class="lbl">${unitLabel}</span>
+            <span class="lbl" style="margin-left:auto;">RIR</span>
+            <input type="number" class="rir-in" min="0" max="5" step="1" value="${s.rir ?? 1}" onchange="updateSet(${eIdx}, ${sIdx}, 'rir', this.value)">
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const lastSession = (ex.history && ex.history.length) ? ex.history[ex.history.length - 1] : null;
+    const lastNote = lastSession
+      ? `zadnji trening: ${lastSession.sets.map(s => ex.isPlank ? `${s.reps}s` : `${s.weight}x${s.reps}`).join(', ')} (${lastSession.date})`
+      : '';
+    const recNote = ex.calcNote ? `program: ${ex.calcNote}` : '';
+    const stagChip = ex.stagnated ? `<span class="hist-chip warn">⚠️ ${ex.stagnationMsg}</span>` : '';
+
+    card.innerHTML = `
+      <div class="ex-head">
+        <div class="ex-title-wrap">
+          <div class="ex-title">${ex.name}</div>
+          <button type="button" class="mini-icon-btn" title="Zamijeni vježbu" onclick="openSwapModal(${eIdx})">⇄</button>
+          <button type="button" class="mini-icon-btn ${ex.ssGroup ? 'has-note' : ''}" title="${ex.ssGroup ? 'Ukloni superset' : 'Spoji sa sljedećom u superset'}" onclick="toggleSuperset(${eIdx})">🔗</button>
+          ${ex.ssGroup ? `<span class="ss-badge">SS ${ex.ssGroup}</span>` : ''}
+          <button type="button" class="mini-icon-btn ${exNotes[ex.name] ? 'has-note' : ''}" title="Bilješka" onclick="openNoteModal(${eIdx})">📝</button>
+          ${ex.isPlank ? '' : `<button type="button" class="mini-icon-btn" title="Zagrijavanje (3 serije)" onclick="openWarmupModal(${eIdx})">🔥</button>`}
+          ${(() => { const pr = getExercisePR(ex); return pr ? `<span class="pr-badge">🏆 ${pr}</span>` : ''; })()}
+        </div>
+        <div class="meta">${metaText}</div>
+      </div>
+      <div class="sets">${setsHtml}</div>
+      <div class="hist-line">
+        ${lastNote ? `<span class="hist-chip">${lastNote}</span>` : ''}
+        ${recNote ? `<span class="hist-chip">${recNote}</span>` : ''}
+        ${(() => { const wt = getWinTargetText(ex); return wt ? `<span class="hist-chip win">${wt}</span>` : ''; })()}
+        ${stagChip}
+      </div>
+    `;
+    el.appendChild(card);
+  });
+
+  renderCardioSection();
+  renderCharts();
+  renderWeeklyReport();
+}
+
+function renderWeeklyReport() {
+  const allEx = state.flatMap(d => d.exercises);
+  const totalSets = allEx.reduce((a, ex) => a + ex.sets.length, 0);
+  const doneSets = allEx.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+  const totalVol = allEx.reduce((a, ex) => ex.isPlank ? a : a + ex.sets.reduce((sA, s) => sA + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0), 0);
+  const stagCount = allEx.filter(ex => ex.stagnated).length;
+  const pct = totalSets ? Math.round(doneSets / totalSets * 100) : 0;
+
+  let note = 'Početak tjedna: drži top set čistim (RIR 1), a back-off serijama skupljaj volumen bez forsiranja.';
+  if (doneSets > 0 && pct < 60) {
+    note = `Odličan ritam (${doneSets}/${totalSets} serija potvrđeno). Svaki RIR upis pomaže da idući ponedjeljak ne bude naslijepo.`;
+  } else if (pct >= 60) {
+    note = `Sjajan tjedan (${pct}% potvrđeno) — dosljednost na složenim potiscima i izolacijama gradi dugoročnu snagu.`;
+  }
+
+  const sk = getStreakInfo();
+  document.getElementById('weeklyReport').innerHTML = `
+    <h3>Weekly Report</h3>
+    <p style="margin:0 0 6px 0;"><strong>Volumen ciklusa:</strong> ${Math.round(totalVol).toLocaleString('hr-HR')} kg • <strong>Potvrđeno:</strong> ${doneSets}/${totalSets} (${pct}%) • <strong>Logova:</strong> ${logs.length} • <strong>Stagnacija:</strong> ${stagCount} • <strong>🔥 Streak:</strong> ${sk.weeks} tj. (${sk.monthCount} ovaj mj.)</p>
+    <p style="margin:0; color:var(--muted);">${note}</p>
+    ${(() => { const m = getWeeklyMuscleSets(); return `<p style="margin:8px 0 0 0; font-size:0.82rem; color:var(--muted);"><strong>Serije po grupi (tjedan):</strong> Prsa ${m.Prsa} • Leđa ${m.Leđa} • Noge ${m.Noge} • Ramena ${m.Ramena} • Biceps ${m.Biceps} • Triceps ${m.Triceps} • Core ${m.Core} • Podlaktice ${m.Podlaktice}</p>`; })()}
+    ${(() => {
+      const dl = getDeloadRecommendation();
+      if (dl.needed) {
+        return `<div class="deload-alert"><strong>⚠️ Preporuka za deload (iduća 4 treninga):</strong> ${dl.reasons.join(' • ')}. <button type="button" class="btn" style="margin-left:6px; padding:3px 9px;" onclick="applyDeloadWeek()">Deload -10%</button></div>`;
+      }
+      return `<div style="margin-top:8px; font-size:0.8rem; color:var(--muted);">Deload status: OK (${dl.stagCount} stagnacija, ${dl.streakWeeks} tj. niz)</div>`;
+    })()}
+  `;
+}
+
+
+function drawFallbackBar(canvasId, labels, values, color, unit) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width = c.parentElement.clientWidth - 32 || 420;
+  const h = c.height = 210;
+  ctx.clearRect(0, 0, w, h);
+  const maxV = Math.max(1, ...values);
+  const barW = Math.max(24, (w - 40) / Math.max(1, labels.length) - 10);
+  labels.forEach((lbl, i) => {
+    const val = values[i] || 0;
+    const bh = Math.round((val / maxV) * (h - 56));
+    const x = 24 + i * (barW + 10);
+    const y = h - 28 - bh;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, barW, bh);
+    ctx.fillStyle = '#eef6ff';
+    ctx.font = '11px system-ui';
+    ctx.fillText(String(Math.round(val)), x, Math.max(12, y - 4));
+    ctx.fillStyle = '#93b4dc';
+    ctx.fillText(lbl.slice(0, 10), x, h - 8);
+  });
+}
+
+function renderCharts() {
+  const d = state[activeDay];
+  const labels = d.exercises.map(ex => ex.name.split(' (')[0]);
+  const maxWeights = d.exercises.map(ex => {
+    if (ex.isPlank) return 0;
+    const histMax = ex.history && ex.history.length ? Math.max(...ex.history.map(h => h.maxWeight)) : 0;
+    const curMax = Math.max(...ex.sets.map(s => Number(s.weight) || 0));
+    return Math.max(histMax, curMax);
+  });
+  const volumes = d.exercises.map(ex => ex.isPlank ? 0 : ex.sets.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0));
+
+  if (typeof Chart === 'undefined') {
+    drawFallbackBar('weightChart', labels, maxWeights, '#38bdf8', 'kg');
+    drawFallbackBar('volumeChart', labels, volumes, '#2563eb', 'kg');
+    return;
+  }
+  if (weightChart) weightChart.destroy();
+  weightChart = new Chart(document.getElementById('weightChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Max kg (CSV/Trenutno)', data: maxWeights, backgroundColor: '#38bdf8' }] },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#eef6ff' } } }, scales: { x: { ticks: { color: '#93b4dc' } }, y: { ticks: { color: '#93b4dc' } } } }
+  });
+
+  if (volumeChart) volumeChart.destroy();
+  volumeChart = new Chart(document.getElementById('volumeChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Volumen (kg × pon)', data: volumes, backgroundColor: '#2563eb' }] },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#eef6ff' } } }, scales: { x: { ticks: { color: '#93b4dc' } }, y: { ticks: { color: '#93b4dc' } } } }
+  });
+}
+
+function updateSet(eIdx, sIdx, field, val) {
+  const s = state[activeDay].exercises[eIdx].sets[sIdx];
+  s[field] = Number(val) || 0;
+  saveState();
+  renderKPIs();
+  renderCardioSection();
+  renderCharts();
+  renderWeeklyReport();
+}
+
+function startTimer(sec, label) {
+  clearInterval(timerInterval);
+  remaining = sec;
+  lastRestUsed = sec;
+  document.getElementById('timerLabel').textContent = label || 'Tajmer:';
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    remaining--;
+    updateTimerDisplay();
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      remaining = 0;
+      updateTimerDisplay();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  remaining = 0;
+  document.getElementById('timerLabel').textContent = 'Tajmer:';
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const s = String(remaining % 60).padStart(2, '0');
+  document.getElementById('timerVal').textContent = `${m}:${s}`;
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ profile, state, logs, cardioState, exNotes, bwLog }, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, 'ivan_gym_coach_blue_jefit.json');
+}
+
+
+function importJSONFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.profile) {
+        profile = data.profile;
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      }
+      if (Array.isArray(data.state) && data.state.length) {
+        state = data.state;
+        saveState();
+      }
+      if (Array.isArray(data.logs)) {
+        logs = data.logs;
+        localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+      }
+      if (data.cardioState) {
+        cardioState = data.cardioState;
+        localStorage.setItem(CARDIO_KEY, JSON.stringify(cardioState));
+      }
+      if (data.exNotes) {
+        exNotes = data.exNotes;
+        localStorage.setItem(NOTES_KEY, JSON.stringify(exNotes));
+      }
+      if (Array.isArray(data.bwLog)) {
+        bwLog = data.bwLog;
+        localStorage.setItem(BW_LOG_KEY, JSON.stringify(bwLog));
+      }
+      showToast('Uvezen JSON backup!');
+      render();
+    } catch (err) {
+      alert('Neispravna JSON datoteka.');
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function exportCSV() {
+  const rows = ['Day,Exercise,Role,Set,WeightKg,RepsOrSec,RIR,Done'];
+  state.forEach(d => {
+    d.exercises.forEach(ex => {
+      ex.sets.forEach((s, i) => {
+        rows.push([`"${d.title}"`, `"${ex.name}"`, `"${s.role || ''}"`, i + 1, ex.isPlank ? 0 : s.weight, s.reps, s.rir ?? '', s.done ? 1 : 0].join(','));
+      });
+    });
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  downloadBlob(blob, 'ivan_gym_coach_blue_jefit.csv');
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+
+const NOTES_KEY = 'ivan_gym_coach_notes_v1';
+const BW_LOG_KEY = 'ivan_gym_coach_bw_log_v1';
+let exNotes = loadJSON(NOTES_KEY, {});
+let bwLog = loadJSON(BW_LOG_KEY, [{ date: new Date().toISOString().slice(0, 10), weight: Number(profile.weight) || 92.6 }]);
+let bwChartInstance = null;
+let currentNoteExName = '';
+let currentSwapIdx = -1;
+
+const SWAP_MAP = {
+  'Barbell Bench Press': [
+    { name: 'Dumbbell Bench Press', ratio: 0.36, type: 'db' },
+    { name: 'Machine Chest Press', ratio: 0.90, type: 'machine' },
+    { name: 'Smith Machine Bench Press', ratio: 0.92, type: 'barbell' }
+  ],
+  'Cable One-Arm Seated Row': [
+    { name: 'Cable Seated Row', ratio: 1.40, type: 'cable' },
+    { name: 'Dumbbell One-Arm Row', ratio: 0.65, type: 'db' },
+    { name: 'Machine Seated Row', ratio: 1.15, type: 'machine' }
+  ],
+  'Cable Fly / Dumbbell Fly': [
+    { name: 'Machine Pec Deck Fly', ratio: 1.80, type: 'machine' },
+    { name: 'Cable Crossover', ratio: 0.90, type: 'cable' },
+    { name: 'Dumbbell Incline Fly', ratio: 0.90, type: 'db' }
+  ],
+  'Dumbbell Lateral Raise': [
+    { name: 'Cable Lateral Raise', ratio: 0.70, type: 'cable' },
+    { name: 'Machine Lateral Raise', ratio: 1.90, type: 'machine' },
+    { name: 'Dumbbell Seated Side Lateral Raise', ratio: 0.90, type: 'db' }
+  ],
+  'Cable Tricep Pushdown (V-Bar)': [
+    { name: 'Cable Tricep Pushdown (Rope)', ratio: 0.80, type: 'cable' },
+    { name: 'Cable Tricep Pushdown (Straight Bar)', ratio: 0.95, type: 'cable' },
+    { name: 'Machine Tricep Extension', ratio: 0.95, type: 'machine' }
+  ],
+  'Dumbbell Incline Curl': [
+    { name: 'Dumbbell Alternating Bicep Curl', ratio: 1.10, type: 'db' },
+    { name: 'Cable Bicep Curl', ratio: 2.20, type: 'cable' },
+    { name: 'EZ Bar Curl', ratio: 2.00, type: 'barbell' }
+  ],
+  'Dumbbell Romanian Deadlift': [
+    { name: 'Barbell Romanian Deadlift', ratio: 2.00, type: 'barbell' },
+    { name: 'Machine Hamstring Curl', ratio: 1.40, type: 'machine' },
+    { name: 'Smith Machine RDL', ratio: 1.90, type: 'barbell' }
+  ],
+  'Machine Leg Press': [
+    { name: 'Hack Squat Machine', ratio: 0.75, type: 'machine' },
+    { name: 'Barbell Back Squat', ratio: 0.65, type: 'barbell' },
+    { name: 'Smith Machine Squat', ratio: 0.70, type: 'barbell' }
+  ],
+  'Machine Leg Extension': [
+    { name: 'Sissy Squat (BW)', ratio: 0, type: 'hold' },
+    { name: 'Dumbbell Goblet Squat', ratio: 0.45, type: 'db' },
+    { name: 'Single-Leg Extension', ratio: 0.50, type: 'machine' }
+  ],
+  'Machine Incline Chest Press': [
+    { name: 'Incline Dumbbell Press', ratio: 0.34, type: 'db' },
+    { name: 'Incline Barbell Bench Press', ratio: 0.78, type: 'barbell' },
+    { name: 'Smith Machine Incline Press', ratio: 0.80, type: 'barbell' }
+  ],
+  'Cable Lat Pulldown (Wide Grip)': [
+    { name: 'Cable Lat Pulldown (Neutral Grip)', ratio: 0.95, type: 'cable' },
+    { name: 'Machine Lat Pulldown', ratio: 0.95, type: 'machine' },
+    { name: 'Assisted Pull-Up', ratio: 0.75, type: 'machine' }
+  ],
+  'Machine Reverse Fly': [
+    { name: 'Cable Face Pull', ratio: 0.75, type: 'cable' },
+    { name: 'Dumbbell Rear Delt Fly', ratio: 0.25, type: 'db' },
+    { name: 'Cable Rear Delt Fly', ratio: 0.35, type: 'cable' }
+  ],
+  'Cable Rope Overhead Tricep Extension': [
+    { name: 'Dumbbell Overhead Tricep Extension', ratio: 0.30, type: 'db' },
+    { name: 'EZ Bar Skull Crusher', ratio: 0.35, type: 'barbell' },
+    { name: 'Cable Tricep Pushdown (Rope)', ratio: 0.55, type: 'cable' }
+  ],
+  'Seated Dumbbell Curl': [
+    { name: 'Cable Bicep Curl', ratio: 1.00, type: 'cable' },
+    { name: 'EZ Bar Curl', ratio: 0.90, type: 'barbell' },
+    { name: 'Machine Preacher Curl', ratio: 0.85, type: 'machine' }
+  ],
+  'Dumbbell Alternating Bicep Curl / Hammer Curl': [
+    { name: 'Dumbbell Alternating Hammer Curl', ratio: 1.25, type: 'db' },
+    { name: 'Cable Hammer Curl (Rope)', ratio: 1.80, type: 'cable' },
+    { name: 'EZ Bar Curl', ratio: 1.80, type: 'barbell' }
+  ],
+  'Machine Reverse Fly / Face Pull': [
+    { name: 'Cable Face Pull', ratio: 0.75, type: 'cable' },
+    { name: 'Dumbbell Rear Delt Fly', ratio: 0.25, type: 'db' },
+    { name: 'Cable Rear Delt Fly', ratio: 0.35, type: 'cable' }
+  ]
+};
+
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+}
+
+function findHistoryWeight(targetName) {
+  const tn = targetName.toLowerCase();
+  for (const l of logs) {
+    for (const ex of (l.exercises || [])) {
+      if ((ex.name || '').toLowerCase() === tn) {
+        const valid = (ex.sets || []).filter(s => Number(s.weight) > 0);
+        if (valid.length) return { weight: Math.max(...valid.map(s => Number(s.weight))), reps: valid[0].reps || 10, src: 'Logs (' + l.date.slice(0,10) + ')' };
+      }
+    }
+  }
+  for (const d of JEFIT_DATA) {
+    for (const ex of d.exercises) {
+      for (const h of (ex.history || [])) {
+        if ((h.matched || '').toLowerCase() === tn && h.maxWeight > 0) {
+          return { weight: h.maxWeight, reps: (h.sets && h.sets[0]) ? h.sets[0].reps : 10, src: 'CSV (' + h.date + ')' };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function snapByType(w, type) {
+  if (!w || w <= 0 || type === 'hold') return 0;
+  if (type === 'db') return snapDB(w);
+  if (type === 'barbell') return Math.round(w / 2.5) * 2.5;
+  return Math.max(5, Math.round(w / 5) * 5);
+}
+
+function openSwapModal(eIdx) {
+  const ex = state[activeDay].exercises[eIdx];
+  currentSwapIdx = eIdx;
+  const origKey = ex.origName || ex.name;
+  const alts = SWAP_MAP[origKey] || [
+    { name: 'Dumbbell varijanta', ratio: 0.35, type: 'db' },
+    { name: 'Cable varijanta', ratio: 0.85, type: 'cable' },
+    { name: 'Machine varijanta', ratio: 0.90, type: 'machine' }
+  ];
+  const baseW = Math.max(0, ...ex.sets.map(s => Number(s.weight) || 0));
+  document.getElementById('swapModalSub').textContent = 'Umjesto: ' + ex.name;
+  const list = document.getElementById('swapModalList');
+  list.innerHTML = '';
+
+  if (ex.origName && ex.origName !== ex.name) {
+    const rb = document.createElement('button');
+    rb.type = 'button';
+    rb.className = 'modal-opt';
+    rb.innerHTML = '<strong>↩ Vrati na: ' + ex.origName + '</strong><small>Originalna vježba iz plana</small>';
+    rb.onclick = () => {
+      ex.name = ex.origName;
+      if (Array.isArray(ex.origSets) && ex.origSets.length) {
+        ex.sets = JSON.parse(JSON.stringify(ex.origSets));
+      }
+      if (ex.origCalcNote !== undefined) {
+        ex.calcNote = ex.origCalcNote;
+      }
+      delete ex.origName;
+      delete ex.origSets;
+      delete ex.origCalcNote;
+      saveState(); closeModals(); render();
+      showToast('Vraćeno: ' + ex.name);
+    };
+    list.appendChild(rb);
+  }
+
+  alts.forEach(alt => {
+    const hist = findHistoryWeight(alt.name);
+    const estW = hist ? hist.weight : snapByType(baseW * alt.ratio, alt.type);
+    const info = hist ? ('Iz ' + hist.src + ': ' + estW + ' kg × ' + hist.reps) : ('Procjena: ~' + estW + ' kg');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'modal-opt';
+    b.innerHTML = '<strong>' + alt.name + '</strong><small>' + info + '</small>';
+    b.onclick = () => applySwap(eIdx, alt.name, estW, hist ? hist.reps : null, info);
+    list.appendChild(b);
+  });
+  document.getElementById('swapModal').classList.add('open');
+}
+
+function applySwap(eIdx, newName, newWeight, newReps, infoTxt) {
+  const ex = state[activeDay].exercises[eIdx];
+  if (!ex.origName) ex.origName = ex.name;
+  if (!ex.origSets) ex.origSets = JSON.parse(JSON.stringify(ex.sets));
+  if (ex.origCalcNote === undefined) ex.origCalcNote = ex.calcNote || '';
+  ex.name = newName;
+  if (newWeight > 0) {
+    ex.sets.forEach((s, i) => {
+      s.weight = i === 0 ? newWeight : snapEquipmentWeight(ex, newWeight * (ex.category === 'compound' ? 0.925 : 1));
+      if (newReps) s.reps = newReps;
+      s.done = false;
+    });
+  }
+  ex.calcNote = 'Zamjena (' + infoTxt + ')';
+  saveState();
+  closeModals();
+  showToast('Zamijenjeno: ' + newName);
+  render();
+}
+
+function openNoteModal(eIdx) {
+  const ex = state[activeDay].exercises[eIdx];
+  currentNoteExName = ex.name;
+  document.getElementById('noteModalSub').textContent = ex.name;
+  document.getElementById('noteModalInput').value = exNotes[ex.name] || '';
+  document.getElementById('noteModal').classList.add('open');
+}
+
+function saveNoteModal() {
+  const txt = (document.getElementById('noteModalInput').value || '').trim();
+  if (txt) exNotes[currentNoteExName] = txt;
+  else delete exNotes[currentNoteExName];
+  localStorage.setItem(NOTES_KEY, JSON.stringify(exNotes));
+  closeModals();
+  showToast('Bilješka spremljena');
+  render();
+}
+
+function openWarmupModal(eIdx) {
+  const ex = state[activeDay].exercises[eIdx];
+  const topW = Math.max(0, ...ex.sets.map(s => Number(s.weight) || 0));
+  document.getElementById('warmupModalSub').textContent = ex.name + ' (Top set: ' + topW + ' kg)';
+  const list = document.getElementById('warmupModalList');
+  if (!topW || ex.isPlank) {
+    list.innerHTML = '<div class="modal-opt">Za ovu vježbu nema zadanog opterećenja za izračun zagrijavanja.</div>';
+  } else {
+    const sets = [
+      { lbl: 'Serija 1 (~50%)', w: snapEquipmentWeight(ex, topW * 0.50), reps: 8, rest: '60s' },
+      { lbl: 'Serija 2 (~70%)', w: snapEquipmentWeight(ex, topW * 0.70), reps: 5, rest: '60–90s' },
+      { lbl: 'Serija 3 (~85%)', w: snapEquipmentWeight(ex, topW * 0.85), reps: 3, rest: '90s' }
+    ];
+    list.innerHTML = sets.map(s => '<div class="modal-opt"><strong>' + s.lbl + ': ' + s.w + ' kg × ' + s.reps + '</strong><small>Lagana kontrola, pauza ~' + s.rest + '</small></div>').join('');
+  }
+  document.getElementById('warmupModal').classList.add('open');
+}
+
+function openBwModal() {
+  document.getElementById('bwNewVal').value = profile.weight || '';
+  renderBwModalContent();
+  document.getElementById('bwModal').classList.add('open');
+}
+
+function addBwEntry() {
+  const w = Number(document.getElementById('bwNewVal').value);
+  if (!w || w < 30 || w > 250) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const existing = bwLog.find(x => x.date === today);
+  if (existing) existing.weight = w;
+  else bwLog.push({ date: today, weight: w });
+  bwLog.sort((a, b) => a.date.localeCompare(b.date));
+  localStorage.setItem(BW_LOG_KEY, JSON.stringify(bwLog));
+  profile.weight = w;
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  document.getElementById('inWeight').value = w;
+  renderBwModalContent();
+  renderKPIs();
+  showToast('Spremljen BW: ' + w + ' kg');
+}
+
+function deleteBwEntry(idx) {
+  bwLog.splice(idx, 1);
+  localStorage.setItem(BW_LOG_KEY, JSON.stringify(bwLog));
+  renderBwModalContent();
+}
+
+function renderBwModalContent() {
+  const recent = bwLog.slice(-7);
+  const avg = recent.length ? (recent.reduce((a, b) => a + Number(b.weight), 0) / recent.length).toFixed(1) : '—';
+  document.getElementById('bwAvgText').textContent = 'Prosjek zadnjih ' + recent.length + ' unosa: ' + avg + ' kg';
+  document.getElementById('bwList').innerHTML = bwLog.slice().reverse().map((e, ri) => {
+    const idx = bwLog.length - 1 - ri;
+    return '<div class="bw-row"><span>' + e.date + ' — <strong>' + e.weight + ' kg</strong></span><button type="button" class="mini-icon-btn" onclick="deleteBwEntry(' + idx + ')">×</button></div>';
+  }).join('');
+  const canvas = document.getElementById('bwChart');
+  if (typeof Chart !== 'undefined' && canvas && bwLog.length) {
+    if (bwChartInstance) bwChartInstance.destroy();
+    bwChartInstance = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: bwLog.map(x => x.date.slice(5)),
+        datasets: [{ label: 'BW (kg)', data: bwLog.map(x => x.weight), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.18)', tension: 0.25, fill: true }]
+      },
+      options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#93b4dc' } }, y: { ticks: { color: '#93b4dc' } } } }
+    });
+  }
+}
+
+function getExercisePR(ex) {
+  if (ex.isPlank) return null;
+  let bestW = 0, bestE1RM = 0;
+  for (const h of (ex.history || [])) {
+    if (h.maxWeight > bestW) bestW = h.maxWeight;
+    for (const s of (h.sets || [])) {
+      const e1 = epley(Number(s.weight) || 0, Number(s.reps) || 0);
+      if (e1 > bestE1RM) bestE1RM = e1;
+    }
+  }
+  if (bestW === 0 && bestE1RM === 0) return null;
+  let curW = 0, curE1RM = 0;
+  for (const s of (ex.sets || [])) {
+    const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
+    if (w > curW) curW = w;
+    const e1 = epley(w, r);
+    if (e1 > curE1RM) curE1RM = e1;
+  }
+  if (curW > bestW) return 'PR +' + (curW - bestW).toFixed(1).replace(/\.0$/, '') + ' kg';
+  if (curE1RM > bestE1RM + 0.5) return 'PR e1RM +' + (curE1RM - bestE1RM).toFixed(1) + ' kg';
+  return null;
+}
+
+function getWinTargetText(ex) {
+  if (ex.isPlank) {
+    const last = (ex.history && ex.history.length) ? ex.history[ex.history.length - 1] : null;
+    if (!last || !last.sets || !last.sets.length) return '';
+    const maxS = Math.max(...last.sets.map(s => Number(s.reps) || 0));
+    return '🎯 +1 pobjeda: ' + (maxS + 2) + 's';
+  }
+  const last = (ex.history && ex.history.length) ? ex.history[ex.history.length - 1] : null;
+  if (!last || !last.sets || !last.sets.length) return '';
+  const bestSet = last.sets.reduce((b, s) => (Number(s.weight) || 0) >= (Number(b.weight) || 0) ? s : b, last.sets[0]);
+  const w = Number(bestSet.weight) || 0;
+  const r = Number(bestSet.reps) || 0;
+  if (!w) return '';
+  const step = isDumbbellExercise(ex.name) ? (nextDB(w, 1) - w) : (isCableOrMachine(ex.name) ? 5 : 2.5);
+  const kgTxt = step > 0 ? (' ili ' + (w + step) + ' kg × ' + r) : '';
+  return '🎯 +1 pobjeda: ' + w + ' kg × ' + (r + 1) + kgTxt;
+}
+
+function getStreakInfo() {
+  if (!logs.length) return { weeks: 0, monthCount: 0 };
+  const now = new Date();
+  const ym = now.toISOString().slice(0, 7);
+  const monthCount = logs.filter(l => (l.date || '').startsWith(ym)).length;
+  const weekSet = new Set();
+  logs.forEach(l => {
+    const d = new Date((l.date || '').replace(' ', 'T'));
+    if (isNaN(d.getTime())) return;
+    const t = new Date(d.getTime());
+    t.setHours(0,0,0,0);
+    t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
+    const week1 = new Date(t.getFullYear(), 0, 4);
+    const wn = 1 + Math.round(((t - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+    weekSet.add(t.getFullYear() + '-W' + wn);
+  });
+  let weeks = 0;
+  const cursor = new Date();
+  for (let i = 0; i < 52; i++) {
+    const t = new Date(cursor.getTime());
+    t.setHours(0,0,0,0);
+    t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
+    const week1 = new Date(t.getFullYear(), 0, 4);
+    const wn = 1 + Math.round(((t - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+    const key = t.getFullYear() + '-W' + wn;
+    if (weekSet.has(key)) weeks++;
+    else if (i > 0) break;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return { weeks, monthCount };
+}
+
+
+function toggleSuperset(eIdx) {
+  const exs = state[activeDay].exercises;
+  const ex = exs[eIdx];
+  if (ex.ssGroup) {
+    const grp = ex.ssGroup;
+    exs.forEach(x => { if (x.ssGroup === grp) delete x.ssGroup; });
+    showToast('Superset uklonjen');
+  } else {
+    if (eIdx >= exs.length - 1) {
+      showToast('Zadnja vježba se ne može spojiti sa sljedećom');
+      return;
+    }
+    const next = exs[eIdx + 1];
+    const used = new Set(exs.map(x => x.ssGroup).filter(Boolean));
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const grp = letters.find(l => !used.has(l)) || String(used.size + 1);
+    ex.ssGroup = grp;
+    next.ssGroup = grp;
+    showToast(`Superset ${grp}: ${ex.name} + ${next.name}`);
+  }
+  saveState();
+  render();
+}
+
+function getDeloadRecommendation() {
+  const allEx = state.flatMap(d => d.exercises).filter(ex => !ex.isPlank);
+  const stagCount = allEx.filter(ex => ex.stagnated).length;
+  const highFatigueLogs = logs.slice(0, 6).filter(l => {
+    const allSets = (l.exercises || []).flatMap(ex => ex.sets || []);
+    if (!allSets.length) return false;
+    const avgRir = allSets.reduce((a, s) => a + (Number(s.rir) ?? 1), 0) / allSets.length;
+    return avgRir <= 0.6;
+  }).length;
+
+  const sk = getStreakInfo();
+  let needed = false;
+  const reasons = [];
+
+  if (stagCount >= 2) {
+    needed = true;
+    reasons.push(`${stagCount} vježbi stagnira`);
+  }
+  if (highFatigueLogs >= 3) {
+    needed = true;
+    reasons.push(`visok umor (prosječni RIR ≤ 0.6 na ${highFatigueLogs} od zadnjih 6 treninga)`);
+  }
+  if (sk.weeks >= 6) {
+    needed = true;
+    reasons.push(`${sk.weeks} tjedana u nizu bez pauze`);
+  }
+
+  return { needed, reasons, stagCount, highFatigueLogs, streakWeeks: sk.weeks };
+}
+
+function applyDeloadWeek() {
+  if (!confirm('Spustiti sve radne kilaže za 10% za deload tjedan (4 treninga) i maknuti kvačice?')) return;
+  state.forEach(d => {
+    d.exercises.forEach(ex => {
+      if (ex.isPlank) {
+        ex.sets.forEach(s => { s.reps = Math.max(20, Math.round((Number(s.reps) || 30) * 0.8)); s.done = false; });
+        return;
+      }
+      ex.sets.forEach(s => {
+        if (s.weight > 0) {
+          s.weight = snapEquipmentWeight(ex, Number(s.weight) * 0.9);
+        }
+        s.rir = Math.min(4, (Number(s.rir) ?? 1) + 2);
+        s.done = false;
+      });
+      ex.calcNote = 'Deload (-10% kg, RIR 3–4)';
+    });
+  });
+  saveState();
+  showToast('Deload primijenjen (-10% kg, RIR 3–4)');
+  render();
+}
+
+
+function resetDayChecks() {
+  if (activeDay >= state.length) {
+    showToast('Odaberi dan treninga (Dan 1–4) za reset kvačica');
+    return;
+  }
+  const d = state[activeDay];
+  d.exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+  saveState();
+  showToast('Resetirane kvačice: ' + d.title);
+  render();
+}
+
+function getWeeklyMuscleSets() {
+  const counts = { Prsa: 0, Leđa: 0, Noge: 0, Ramena: 0, Biceps: 0, Triceps: 0, Core: 0, Podlaktice: 0 };
+  state.forEach(d => {
+    d.exercises.forEach(ex => {
+      const n = (ex.name || '').toLowerCase();
+      const setsCount = ex.sets.length;
+      if (ex.isPlank || n.includes('plank')) {
+        counts.Core += setsCount;
+      } else if (n.includes('wrist')) {
+        counts.Podlaktice += setsCount;
+      } else if (n.includes('reverse fly') || n.includes('face pull') || n.includes('lateral raise')) {
+        counts.Ramena += setsCount;
+      } else if (n.includes('bench') || n.includes('fly') || n.includes('chest press')) {
+        counts.Prsa += setsCount;
+      } else if (n.includes('row') || n.includes('pulldown')) {
+        counts.Leđa += setsCount;
+      } else if (n.includes('deadlift') || n.includes('leg press') || n.includes('leg extension')) {
+        counts.Noge += setsCount;
+      } else if (n.includes('curl')) {
+        counts.Biceps += setsCount;
+      } else if (n.includes('tricep') || n.includes('pushdown')) {
+        counts.Triceps += setsCount;
+      }
+    });
+  });
+  return counts;
+}
+
+const APP_PIN = '1234';
+function checkPin() {
+  const val = (document.getElementById('pinInput').value || '').trim();
+  if (val === APP_PIN) {
+    sessionStorage.setItem('igc_unlocked', '1');
+    document.getElementById('pinOverlay').style.display = 'none';
+  } else {
+    document.getElementById('pinErr').textContent = 'Krivi PIN. Pokušaj ponovno.';
+    document.getElementById('pinInput').value = '';
+  }
+}
+if (sessionStorage.getItem('igc_unlocked') === '1') {
+  const ov = document.getElementById('pinOverlay');
+  if (ov) ov.style.display = 'none';
+}
+
+render();
+</script>
+</body>
+</html>
